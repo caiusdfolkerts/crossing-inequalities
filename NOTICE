@@ -1,0 +1,24 @@
+Four-planar graphs and the crossing lemma
+Copyright 2026 Caius Folkerts
+
+This project includes modified work from The Formal Papers Authors,
+Formal Papers and PaperLib, https://github.com/google-deepmind/formal-papers.
+Copyright (c) 2026 The PaperLib contributors. All rights reserved.
+
+Adaptations of the graphical zonotopes formalization
+Copyright 2026 Caius Folkerts. Original code and documentation are licensed under
+the Apache License, Version 2.0. Third-party source headers and license terms
+remain in force.
+
+Adaptations of Schoenflies/Realization.lean
+Copyright (c) 2026 Álvaro Begué. All rights reserved.
+https://github.com/alonamaloh/schoenflies-lean
+
+The code above is licensed under the Apache License, Version 2.0.
+See LICENSE and THIRD_PARTY.md.
+
+The four-plane argument adapts Aaron Büngener, A Simplified Proof for the
+Edge-Density of 4-Planar Graphs, https://arxiv.org/abs/2509.20999v3,
+under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+The treatment of isolated triples and the drawing assumptions have changed.
+No manuscript is included.

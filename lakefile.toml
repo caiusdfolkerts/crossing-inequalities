@@ -1,0 +1,31 @@
+name = "crossing_inequalities"
+defaultTargets = ["Solution"]
+platformIndependent = true
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.0"
+
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti"
+rev = "v4.37.0"
+
+[[lean_lib]]
+name = "CrossingBounds"
+leanOptions = { warningAsError = true }
+globs = ["CrossingBounds.*"]
+
+[[lean_lib]]
+name = "Solution"
+leanOptions = { warningAsError = true }
+
+[[lean_lib]]
+name = "Challenge"

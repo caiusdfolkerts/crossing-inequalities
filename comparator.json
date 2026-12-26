@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "PaperLib.SimpleGraph.IsKPlanar.ackerman_fourPlanar_ncard_edgeSet_le",
+    "PaperLib.SimpleGraph.pach_radoicic_tardos_toth_linear_crossing_le",
+    "PaperLib.SimpleGraph.ackerman_linear_topologicalCrossingNumber_le_of_four_le",
+    "PaperLib.SimpleGraph.ackerman_linear_topologicalCrossingNumber_ge",
+    "PaperLib.SimpleGraph.ackerman_sharp_div_le_topologicalCrossingNumber",
+    "PaperLib.SimpleGraph.ackerman_div_le_topologicalCrossingNumber"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
