@@ -86,12 +86,13 @@ related_formalizations:
       includes selected proofs of the planar rotation theorem, existence of
       minimum drawings, deletion and sampling. THIRD_PARTY.md identifies the sources.
   - title: "Caius Folkerts, graphical zonotopes"
-    id: https://github.com/caiusdfolkerts/research/tree/4b455f80df437627864bbf3b44ccd44e03a92de8/graphical_zonotopes
+    id: https://github.com/caiusdfolkerts/research/tree/90fa9aba5b43b0b7aaddb5b0d375681f7cd474d7/graphical_zonotopes
     relationship: adapts
     note: >-
       The orientation, subarc, transition and clique arguments adapt Lean proofs
       from verified parts 041, 019, 021 and 023. Parts 025 and 028 inform the
-      construction of a plane graph from indexed arcs.
+      construction of a plane graph from indexed arcs. The supplementary
+      subdivision theorem shares the proofs for cuts and oriented pieces.
   - title: "Álvaro Begué, Schoenflies"
     id: https://github.com/alonamaloh/schoenflies-lean/blob/e983f268a552838c8a40d7a6bd35f033097f83ab/Schoenflies/Realization.lean
     relationship: adapts

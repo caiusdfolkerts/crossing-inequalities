@@ -18,7 +18,7 @@ jobs:
       repository: ${{ github.repository }}
       commit: ${{ github.sha }}
       pipeline_commit: e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
-      request_id: "a4c305ee014932b44f7034c182ba47a2"
+      request_id: "debd742af1ed16baf3518a69239b9862"
       execution_profile: palomar-standard-v1
       challenge_sha256: ${{ inputs.challenge_sha256 }}
       challenge_path: Challenge.lean

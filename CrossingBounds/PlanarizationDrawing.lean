@@ -38,7 +38,8 @@ the subdivision. In particular it need not preserve a prescribed cyclic order at
 * C. Folkerts, *Indecomposable generalized permutahedra*, Lean development
   `graphical_zonotopes`, especially `HasPlaneStraightLineDrawing.hasPlaneDrawing` and
   `PathDrawing`'s `plane_vertex_not_on_edge`, `plane_ordered_edges_meet` and
-  `path_plane_drawing`. Here we pull points back to an interval on one original path.
+  `path_plane_drawing`. The supplementary proof of `PlaneDrawing.exists_subdivision`
+  shares the cut ordering and the proofs about oriented pieces and their interiors.
 * Á. Begué, `Schoenflies/Realization.lean`, in particular `Schoenflies.par`,
   `Schoenflies.parNext`, `Schoenflies.notMem_of_mem_gap` and `Schoenflies.gap_disjoint`.
 -/
@@ -580,13 +581,14 @@ private lemma pieceArc_rev (C : CutData γ) (d : Piece γ) :
   rw [_root_.Path.range_subpath, _root_.Path.range_subpath,
     revSeg_revSeg, uIcc_comm]
 
-/-- Pull a point on a segment back to its ordered parameter gap. The equality of
-edge labels lets us compare two such preimages on the same path. -/
-private lemma pieceArc_preimage (C : CutData γ) {d : Piece γ} {e : G.edgeSet} {z : ℂ}
-    (he : d.edge = e) (hz : z ∈ C.pieceArc d '' Ioo (0 : I) 1) :
-    ∃ p ∈ Ioo (C.time e d.lo) (C.time e (d.lo + 1)), arc γ e p = z := by
+/-- Both orientations of a piece lift to the same open parameter gap. Changing the
+edge label by `he` lets two lifts use the very same parametrization. -/
+private lemma pieceArc_lift (C : CutData γ) {d : Piece γ} {e : G.edgeSet} (he : d.edge = e) :
+    SurjOn (arc γ e) (Ioo (C.time e d.lo) (C.time e (d.lo + 1)))
+      (C.pieceArc d '' Ioo (0 : I) 1) := by
   subst e
   have hi : Injective (arc γ d.edge) := C.drawing.isGoodDrawing.injective_arc (out_adj _)
+  intro z hz
   have ht := C.mono d.edge d.lo_lt.le d.lo_lt (Nat.lt_succ_self _)
   change z ∈ arc γ d.edge '' Ioo (C.time d.edge d.lo) (C.time d.edge (d.lo + 1))
   rw [← Icc_sdiff_both, image_sdiff hi, image_pair]
@@ -603,7 +605,7 @@ private lemma pieceArc_preimage (C : CutData γ) {d : Piece γ} {e : G.edgeSet} 
 private lemma pieceArc_subset (C : CutData γ) {d : Piece γ} {z : ℂ}
     (hz : z ∈ C.pieceArc d '' Ioo (0 : I) 1) :
     z ∈ interiorArc γ d.edge ∧ ∀ f, f ≠ d.edge → z ∉ interiorArc γ f := by
-  obtain ⟨t, ht, rfl⟩ := C.pieceArc_preimage rfl hz
+  obtain ⟨t, ht, rfl⟩ := C.pieceArc_lift (d := d) rfl hz
   have hi : t ∈ Ioo (0 : I) 1 :=
     ⟨lt_of_le_of_lt (unitInterval.nonneg _) ht.1, lt_of_lt_of_le ht.2 (unitInterval.le_one _)⟩
   refine ⟨⟨t, hi, rfl⟩, ?_⟩
@@ -623,10 +625,9 @@ private lemma pieceArc_avoids (C : CutData γ) (d : Piece γ) :
   · exact hv (Set.image_subset_range ν _ h)
   have hb := (C.point_mem_range b).not.mp hv
   have he : b.edge = d.edge := by_contra fun h ↦ hne _ h (C.point_interior hb)
-  obtain ⟨x, hx, hxp⟩ := C.pieceArc_preimage he.symm hz
-  have hx' : x = C.time b.edge b.idx := C.drawing.isGoodDrawing.injective_arc (out_adj b.edge) hxp
-  rw [hx'] at hx
-  exact notMem_gap (C.mono _) (he.symm ▸ d.lo_lt) b.idx_le hx
+  have hinj : Injective (arc γ b.edge) := C.drawing.isGoodDrawing.injective_arc (out_adj _)
+  exact notMem_gap (C.mono _) (he.symm ▸ d.lo_lt) b.idx_le
+    (hinj.mem_set_image.mp (C.pieceArc_lift he.symm hz))
 
 private lemma pieceArc_disjoint (C : CutData γ) (d b : Piece γ) (h : d ≠ b)
     (h' : revSeg d ≠ b) :
@@ -635,10 +636,9 @@ private lemma pieceArc_disjoint (C : CutData γ) (d b : Piece γ) (h : d ≠ b)
   intro z hd hb
   have he : d.edge = b.edge :=
     by_contra fun hh ↦ (C.pieceArc_subset hb).2 d.edge hh (C.pieceArc_subset hd).1
-  obtain ⟨p, hp, hpx⟩ := C.pieceArc_preimage he hd
-  obtain ⟨q, hq, hqx⟩ := C.pieceArc_preimage rfl hb
-  have hpq : p = q := C.drawing.isGoodDrawing.injective_arc (out_adj b.edge) (hpx.trans hqx.symm)
-  rw [← hpq] at hq
+  have hinj : Injective (arc γ b.edge) := C.drawing.isGoodDrawing.injective_arc (out_adj _)
+  have meet := (C.pieceArc_lift he).inter_inter (C.pieceArc_lift (d := b) rfl) hinj.injOn
+  obtain ⟨p, ⟨hp, hq⟩, -⟩ := meet ⟨hd, hb⟩
   have hmin : d.lo = b.lo := by_contra fun hne ↦
     Set.disjoint_left.mp (gap_disjoint (C.mono _) (he ▸ d.lo_lt) b.lo_lt hne) hp hq
   have hpair : (d.idx = b.idx ∧ (revSeg d).idx = (revSeg b).idx) ∨

@@ -25,6 +25,7 @@ when the vertex set includes isolated points.
 * C. Folkerts, *Indecomposable generalized permutahedra*, Lean development
   `graphical_zonotopes`. The construction adapts the indexed arc arguments in
   `Graph.IsArcK5.isDrawing` and `GraphicalZonotopes.PlaneDrawing.planeGraph_isLink`.
+  The dart equivalence is shared with the supplementary `PlaneDrawing.exists_subdivision`.
 * S. K. Lando and A. K. Zvonkin, *Graphs on Surfaces and Their Applications* (2004),
   for the permutation description of maps.
 -/
@@ -85,19 +86,13 @@ private lemma transport_rotation {W D : Type*} [Finite W] {G : SimpleGraph W}
     rw [← hs, ← Equiv.permCongr_mul, Equiv.orbitCount_permCongr, Nat.card_congr e.symm]
     exact heuler
 
-/-- A finite family of simple arcs with disjoint interiors and no loops or parallel edges
-admits a rotation satisfying the planar Euler bound. The two orientations of an arc need only
-have the same trace. Isolated points in the vertex set are allowed. -/
-theorem exists_rotation_of_disjoint_arcs {W : Set ℂ} {D : Type*} [Finite W]
-    (hW : 3 ≤ Nat.card W) (start : D → W) (rev : Perm D) (hinv : Involutive rev)
-    (hne : ∀ d, start d ≠ start (rev d))
-    (hinj : ∀ d b, start d = start b → start (rev d) = start (rev b) → d = b)
-    (p : ∀ d, _root_.Path (start d : ℂ) (start (rev d) : ℂ))
-    (hpi : ∀ d, Injective (p d)) (hpr : ∀ d, range (p (rev d)) = range (p d))
-    (hpv : ∀ d, Disjoint (p d '' Ioo (0 : I) 1) W)
-    (hpd : ∀ d b, d ≠ b → rev d ≠ b → Disjoint (p d '' Ioo (0 : I) 1) (p b '' Ioo (0 : I) 1)) :
-    ∃ ρ : Perm D, (∀ a b, ρ.SameCycle a b ↔ start a = start b) ∧
-      Nat.card D + 4 ≤ 2 * (Nat.card W + orbitCount (ρ * rev)) := by
+/-- With no loops or parallel arcs, oriented labels are exactly the darts
+of the simple graph on the given endpoints. -/
+private lemma exists_dart_equiv {W D : Type*} (start : D → W) (rev : Perm D)
+    (hinv : Involutive rev) (hne : ∀ d, start d ≠ start (rev d))
+    (hinj : ∀ d b, start d = start b → start (rev d) = start (rev b) → d = b) :
+    ∃ (G : SimpleGraph W) (e : G.Dart ≃ D), (∀ d, d.fst = start (e d)) ∧
+      (∀ d, d.snd = start (rev (e d))) ∧ ∀ d, e d.symm = rev (e d) := by
   let G : SimpleGraph W :=
     { Adj := fun x y ↦ ∃ d, x = start d ∧ y = start (rev d)
       symm := ⟨by
@@ -123,6 +118,22 @@ theorem exists_rotation_of_disjoint_arcs {W : Set ℂ} {D : Type*} [Finite W]
     · exact (hfst d.symm).symm.trans (hsnd d)
     · rw [hinv]
       exact (hsnd d.symm).symm.trans (hfst d)
+  exact ⟨G, e, hfst, hsnd, hrev⟩
+
+/-- A finite family of simple arcs with disjoint interiors and no loops or parallel edges
+admits a rotation satisfying the planar Euler bound. The two orientations of an arc need only
+have the same trace. Isolated points in the vertex set are allowed. -/
+theorem exists_rotation_of_disjoint_arcs {W : Set ℂ} {D : Type*} [Finite W]
+    (hW : 3 ≤ Nat.card W) (start : D → W) (rev : Perm D) (hinv : Involutive rev)
+    (hne : ∀ d, start d ≠ start (rev d))
+    (hinj : ∀ d b, start d = start b → start (rev d) = start (rev b) → d = b)
+    (p : ∀ d, _root_.Path (start d : ℂ) (start (rev d) : ℂ))
+    (hpi : ∀ d, Injective (p d)) (hpr : ∀ d, range (p (rev d)) = range (p d))
+    (hpv : ∀ d, Disjoint (p d '' Ioo (0 : I) 1) W)
+    (hpd : ∀ d b, d ≠ b → rev d ≠ b → Disjoint (p d '' Ioo (0 : I) 1) (p b '' Ioo (0 : I) 1)) :
+    ∃ ρ : Perm D, (∀ a b, ρ.SameCycle a b ↔ start a = start b) ∧
+      Nat.card D + 4 ≤ 2 * (Nat.card W + orbitCount (ρ * rev)) := by
+  obtain ⟨G, e, hfst, hsnd, hrev⟩ := exists_dart_equiv start rev hinv hne hinj
   -- Casting the endpoints preserves the trace of the path in each orientation.
   let q (d : G.Dart) : _root_.Path (d.fst : ℂ) (d.snd : ℂ) :=
     (p (e d)).cast (congrArg Subtype.val (hfst d)) (congrArg Subtype.val (hsnd d))

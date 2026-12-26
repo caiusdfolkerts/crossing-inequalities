@@ -150,6 +150,23 @@ private lemma turnsBack_spec (h : Cut P keep) {d : D} (hd : turnsBack P keep d) 
   exact ⟨⟨hn, hne⟩, fun e ↦ e.2 hone, hopp⟩
 
 open Finset in
+/-- Each transition uses one place of each color in `s`. If both endpoint maps are
+injective, the two colors give disjoint copies of the transitions. -/
+private lemma count_transitions {ι α : Type*} [DecidableEq α] (T : Finset ι) (s : Finset α)
+    {l r : ι → α} (hl : Function.Injective l) (hr : Function.Injective r) (p : α → Prop)
+    (h : ∀ i ∈ T, (l i ∈ s ∧ p (l i)) ∧ (r i ∈ s ∧ ¬ p (r i))) :
+    Disjoint (T.image l) (T.image r) ∧ 2 * T.card ≤ s.card := by
+  classical
+  have h₀ : T.image l ⊆ s.filter p :=
+    image_subset_iff.mpr fun i hi ↦ mem_filter.mpr (h i hi).1
+  have h₁ : T.image r ⊆ s.filter (fun x ↦ ¬ p x) :=
+    image_subset_iff.mpr fun i hi ↦ mem_filter.mpr (h i hi).2
+  refine ⟨(disjoint_filter_filter_not s s p).mono h₀ h₁, ?_⟩
+  have hc := Nat.add_le_add (card_le_card h₀) (card_le_card h₁)
+  rwa [card_image_of_injective _ hl, card_image_of_injective _ hr, ← two_mul,
+    card_filter_add_card_filter_not] at hc
+
+open Finset in
 /-- Write `0` for a backward dart and `1` for a forward dart at a removed contact.
 The two ends of the `01` transitions give disjoint copies of the backward darts among
 the discarded crossing darts. -/
@@ -160,24 +177,17 @@ private lemma count_turns (h : Cut P keep) [Finite D] :
   let _ := Fintype.ofFinite D
   let T := univ.filter (turnsBack P keep)
   let C := univ.filter P.Crossing
-  have hdisj : Disjoint T (T.image P.rot) := by
-    apply disjoint_left.mpr
-    intro x hx hy
-    obtain ⟨j, hj, rfl⟩ := mem_image.mp hy
-    obtain ⟨-, hnext, -⟩ := h.turnsBack_spec (mem_filter.mp hj).right
-    exact hnext (mem_filter.mp hx).right
-  have hs : T ∪ T.image P.rot ⊆ C.filter (fun d ↦ ¬ keep d) := by
+  have hc : 2 * T.card ≤ (C.filter fun d ↦ ¬ keep d).card := by
+    refine (count_transitions T _ Function.injective_id P.rot.injective (turnsBack P keep) ?_).2
     intro d hd
-    simp only [T, C, mem_union, mem_image, mem_filter, mem_univ, true_and] at hd ⊢
-    rcases hd with hd | ⟨d, hd, rfl⟩
-    · exact ⟨(h.turnsBack_spec hd).left, hd.left⟩
-    · have hnot := mt (h.rot _).mp hd.left
-      have hne := (h.turnsBack_spec hd).left.right
-      exact ⟨⟨mt (h.orig _) hnot, fun e ↦ hne (P.rot.injective e)⟩, hnot⟩
-  have hc := card_le_card hs
-  rw [card_union_of_disjoint hdisj, card_image_of_injective _ P.rot.injective] at hc
+    simp only [T, C, mem_filter, mem_univ, true_and, id_eq] at hd ⊢
+    obtain ⟨hx, hnext, -⟩ := h.turnsBack_spec hd
+    have hn := mt (h.rot d).mp hd.1
+    have hr : P.Crossing (P.rot d) :=
+      ⟨mt (h.orig _) hn, fun e ↦ hx.2 (P.rot.injective e)⟩
+    exact ⟨⟨⟨hx, hd.1⟩, hd⟩, ⟨hr, hn⟩, hnext⟩
   rw [Nat.card_congr (subtypeSubtypeEquivSubtypeInter keep P.Crossing)]
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, two_mul]
+  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [← card_filter_add_card_filter_not (s := C) keep, Nat.add_comm]
   exact Nat.add_le_add (by simp [C, filter_filter, and_comm]) hc
 

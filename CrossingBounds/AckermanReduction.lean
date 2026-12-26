@@ -38,8 +38,8 @@ in one component when the original vertices are split.
 * A. Büngener, [arXiv:2509.20999v3](https://arxiv.org/abs/2509.20999v3), Proposition 7.
   Here the cost of the deleted edges replaces the geometric hexagon construction.
 * C. Folkerts, *Indecomposable generalized permutahedra*, Lean development
-  `graphical_zonotopes`. The external neighbor estimate adapts
-  `GraphicalZonotopes.clique_degree_lower`.
+  `graphical_zonotopes`. The external neighbor estimate uses the same partition
+  of the neighborhood as `GraphicalZonotopes.clique_degree_lower`.
 -/
 
 public section
@@ -74,23 +74,29 @@ private theorem restrict (ht : H.IsolatedTriple X t) {K : SimpleGraph V}
 
 variable [Finite V]
 
+/-- A vertex of a clique has all the other clique vertices as neighbors. -/
+private lemma clique_neighbor_count {W : Type*} [Finite W] {G : SimpleGraph W}
+    {C : Finset W} (hC : G.IsClique C) {v : W} (hv : v ∈ C) :
+    C.card - 1 + (G.neighborSet v \ (C : Set W)).ncard = (G.neighborSet v).ncard := by
+  have he : G.neighborSet v ∩ (C : Set W) = (C : Set W) \ {v} := by
+    ext w
+    change G.Adj v w ∧ w ∈ C ↔ w ∈ C ∧ w ≠ v
+    exact ⟨fun h ↦ ⟨h.2, h.1.ne'⟩, fun h ↦ ⟨hC hv h.1 (Ne.symm h.2), h.1⟩⟩
+  rw [← Set.ncard_inter_add_ncard_sdiff_eq_ncard (G.neighborSet v) (C : Set W), he,
+    Set.ncard_sdiff_singleton_of_mem (show v ∈ (C : Set W) from hv), Set.ncard_coe_finset]
+
 /-- At most six edges outside a crossing triangle meet one of its members. -/
 private theorem external_neighbors (ht : X.IsNClique 3 t)
     (hdeg : ∀ e ∈ t, (X.neighborSet e).ncard ≤ 4) :
     {f | f ∉ t ∧ ∃ e ∈ t, X.Adj e f}.ncard ≤ 6 := by
-  classical
-  let N (e : Sym2 V) := X.neighborSet e \ (t.erase e : Set (Sym2 V))
+  let N (e : Sym2 V) := X.neighborSet e \ (t : Set (Sym2 V))
   have hN (e) (he : e ∈ t) : (N e).ncard ≤ 2 := by
-    have hsub : (t.erase e : Set (Sym2 V)) ⊆ X.neighborSet e := by
-      intro f hf
-      have hm := Finset.mem_erase.mp hf
-      exact ht.isClique he hm.2 (Ne.symm hm.1)
-    unfold N
-    rw [Set.ncard_sdiff hsub, Set.ncard_coe_finset, Finset.card_erase_of_mem he, ht.card_eq]
-    exact Nat.sub_le_sub_right (hdeg e he) _
+    have hc := (clique_neighbor_count ht.isClique he).le.trans (hdeg e he)
+    rw [ht.card_eq] at hc
+    exact Nat.le_of_add_le_add_left hc
   have hsub : {f | f ∉ t ∧ ∃ e ∈ t, X.Adj e f} ⊆ ⋃ e ∈ t, N e := by
     rintro f ⟨hf, e, he, hef⟩
-    exact Set.mem_iUnion₂.mpr ⟨e, he, hef, fun h ↦ hf (Finset.mem_of_mem_erase h)⟩
+    exact Set.mem_iUnion₂.mpr ⟨e, he, hef, hf⟩
   refine (Set.ncard_le_ncard hsub).trans ((t.set_ncard_biUnion_le N).trans
     ((Finset.sum_le_sum hN).trans ?_))
   rw [Finset.sum_const, smul_eq_mul, ht.card_eq]
